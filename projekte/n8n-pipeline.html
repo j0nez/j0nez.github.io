@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>n8n-Story-Pipeline — Fallstudie · Jonas Baum</title>
+<meta name="description" content="Ein n8n-Workflow auf einem eigenen Server schreibt, vertont, schneidet und veröffentlicht Kurzvideos: 220 Videos, 47.897 Aufrufe auf TikTok.">
+<meta property="og:type" content="article">
+<meta property="og:title" content="n8n-Story-Pipeline — Fallstudie · Jonas Baum">
+<meta property="og:description" content="Ein n8n-Workflow auf einem eigenen Server schreibt, vertont, schneidet und veröffentlicht Kurzvideos: 220 Videos, 47.897 Aufrufe auf TikTok.">
+<meta property="og:url" content="https://j0nez.github.io/projekte/n8n-pipeline.html">
+<meta property="og:image" content="https://j0nez.github.io/assets/img/og-de.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="de_DE">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://j0nez.github.io/projekte/n8n-pipeline.html">
+<link rel="alternate" hreflang="de" href="https://j0nez.github.io/projekte/n8n-pipeline.html">
+<link rel="alternate" hreflang="en" href="https://j0nez.github.io/en/work/n8n-pipeline.html">
+<link rel="alternate" hreflang="x-default" href="https://j0nez.github.io/projekte/n8n-pipeline.html">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/site.css">
+<script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../js/site.js" defer></script>
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="../">Jonas Baum</a>
+    <nav class="nav" id="menu" aria-label="Hauptmenü">
+      <a href="../#projekte" aria-current="true">Projekte</a>
+      <a href="../#werdegang">Werdegang</a>
+      <a href="../#kontakt">Kontakt</a>
+    </nav>
+    <a class="lang" href="../en/work/n8n-pipeline.html" hreflang="en" lang="en">EN</a>
+  </div>
+</header>
+<div class="subnav">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Brotkrumen"><ol><li><a href="../">Start</a></li><li><a href="../#projekte">Projekte</a></li><li><span aria-current="page">n8n-Story-Pipeline</span></li></ol></nav>
+    <nav class="toc" aria-label="Auf dieser Seite">
+      <a href="#aufgabe">Aufgabe</a>
+      <a href="#aufbau">Aufbau</a>
+      <a href="#betrieb">Betrieb</a>
+      <a href="#ergebnisse">Ergebnisse</a>
+      <a href="#grenzen">Grenzen</a>
+    </nav>
+  </div>
+</div>
+
+<main>
+
+<div class="wrap case-head">
+  <p class="eyebrow">Fallstudie · Jan. – Sep. 2026</p>
+  <h1>Eine Video-Pipeline, die einen Sommer lang ohne mich lief</h1>
+  <p class="lede">Ein n8n-Workflow auf meinem eigenen Server schreibt kurze Geschichten, vertont und schneidet sie und
+    veröffentlicht sie auf TikTok und YouTube. Von Juni bis Mitte August 2026 lief er dreimal täglich ohne Eingriff.
+    Insgesamt: 220 Videos, 47.897 Aufrufe auf TikTok.</p>
+  <dl class="meta">
+    <div><dt>Rolle</dt><dd>Allein: Entwicklung und Betrieb</dd></div>
+    <div><dt>Stack</dt><dd>n8n, Docker, nginx, PostgreSQL, MinIO, Node</dd></div>
+    <div><dt>Dienste</dt><dd>Groq-API (LLM), NCA Toolkit (ffmpeg), Google Sheets, Zapier, Buffer, YouTube</dd></div>
+    <div><dt>Server</dt><dd>VPS · 4 vCPU · 8 GB RAM · 9 Container</dd></div>
+  </dl>
+</div>
+
+<section id="aufgabe">
+  <div class="wrap prose">
+    <p class="eyebrow">Die Aufgabe</p>
+    <h2>Ein Kurzvideo ohne einen einzigen Handgriff</h2>
+    <p>Vorgelesene Geschichten über einem Hintergrundvideo, mit Untertiteln und Musik, sind ein verbreitetes Format für
+      Kurzvideos. Jedes Video braucht dieselben Schritte: Text, Stimme, Schnitt, Untertitel, Upload. Mein Ziel war, sie
+      alle zu automatisieren, vom Zeitplan bis zur Veröffentlichung, und dabei nur kostenlose Kontingente und einen
+      kleinen gemieteten Server zu nutzen.</p>
+    <div class="callout">
+      <p><strong>Veröffentlichen ohne TikTok-API.</strong> n8n schreibt Videolink und Beschreibung als neue Zeile in eine
+        Google-Tabelle; Zapier reicht die Zeile an Buffer weiter, Buffer veröffentlicht auf TikTok. Auf YouTube lädt n8n
+        das Video direkt hoch.</p>
+    </div>
+  </div>
+</section>
+
+<section id="aufbau">
+  <div class="wrap">
+    <div class="prose">
+      <p class="eyebrow">Aufbau</p>
+      <h2>46 Knoten in vier Stufen</h2>
+      <p>Der Workflow startet dreimal täglich. Lange Arbeitsschritte wie Schnitt und Transkription laufen als Aufträge in
+        einem eigenen Container; n8n wartet per Webhook, bis jeder fertig ist, und reicht das Ergebnis weiter.</p>
+    </div>
+    <ol class="stages">
+      <li><h3>Geschichte</h3>
+        <p>Ein gewichteter Zufallsgenerator wählt Erzähler, Konflikt und Grundstimmung. Ein Sprachmodell schreibt daraus
+          einen Hook, eine Gliederung und die Geschichte. Eine Prüfung verlangt 300–500 Wörter und keine von 13 gesperrten
+          Floskeln, sonst wird neu geschrieben. Zum Schluss entstehen Titel und Beschreibung.</p></li>
+      <li><h3>Stimme</h3>
+        <p>Eine Erzählerstimme passend zum gewählten Erzähler, aus einem eigenen Sprachausgabe-Dienst. Eine Transkription
+          liefert die Zeitmarken für wortgenaue Untertitel.</p></li>
+      <li><h3>Schnitt</h3>
+        <p>Ein zufälliges Hintergrundvideo wird auf die Länge der Stimme geschnitten, dann kommen Ton, Untertitel, Musik
+          und eine Hook-Einblendung dazu. Jeder Schritt ist ein ffmpeg-Auftrag an das NCA Toolkit.</p></li>
+      <li><h3>Veröffentlichen</h3>
+        <p>Google Sheets → Zapier → Buffer → TikTok, und direkt auf YouTube.</p></li>
+    </ol>
+
+    <figure class="shot wide">
+      <a href="../assets/img/n8n-workflow.webp"><img src="../assets/img/n8n-workflow.webp" width="2225" height="420" alt="Der n8n-Workflow mit 46 Knoten in drei Reihen: oben die Erzeugung der Geschichte mit Seed, Hook, Gliederung, Ausarbeitung und Prüfung; in der Mitte Stimme, Transkription und Auswahl des Hintergrundvideos; unten Schnitt, Untertitel, Musik und die Uploads zu Google Sheets und YouTube"></a>
+      <figcaption>Der Workflow in n8n (Stand 09/2026). Klicken öffnet das Bild in voller Größe.</figcaption>
+    </figure>
+
+    <div class="prose">
+      <h3>Wenn sich die Geschichten wiederholen</h3>
+      <p>Mit demselben Prompt schrieb das Modell immer wieder ähnliche Geschichten. Statt weiter am Prompt zu drehen, habe
+        ich einen gewichteten Zufallsgenerator davorgesetzt: 12 Erzähler, 12 Konflikte und 15 Grundstimmungen, jede
+        mit eigenem Gewicht. Das Modell bekommt eine feste Kombination und muss nur noch ausformulieren.</p>
+      <h3>Was auf dem Server läuft</h3>
+    </div>
+    <table>
+      <thead><tr><th>Dienst</th><th>Aufgabe</th></tr></thead>
+      <tbody>
+        <tr><td>n8n mit PostgreSQL</td><td>Workflow, Zeitplan, Ausführungsverlauf; die Datenbank wird automatisch gesichert.</td></tr>
+        <tr><td>nginx mit TLS-Zertifikat</td><td>Eine erreichbare HTTPS-Adresse, die Googles OAuth-Anmeldung für Sheets und YouTube braucht.</td></tr>
+        <tr><td>NCA Toolkit (Open Source)</td><td>ffmpeg-Aufträge: schneiden, zusammenfügen, transkribieren, Untertitel einbrennen.</td></tr>
+        <tr><td>Eigener Sprachausgabe-Dienst</td><td>Wandelt die Geschichte mit neuronalen Stimmen in Audio um.</td></tr>
+        <tr><td>Eigener Kartendienst (Node)</td><td>Erzeugt zu jeder Geschichte eine Titelkarte.</td></tr>
+        <tr><td>MinIO</td><td>S3-Speicher für Zwischen- und Enddateien, mit öffentlichen Links für Buffer.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="betrieb">
+  <div class="wrap prose">
+    <p class="eyebrow">Betrieb</p>
+    <h2>Was im laufenden Betrieb passiert ist</h2>
+    <ul class="timeline">
+      <li><span class="when">01/2026</span>
+        <div><strong>In rund zwei Wochen aufgebaut</strong>
+        <p>Server, Container, HTTPS-Adresse und Google-Anmeldung eingerichtet; ab Mitte Januar erste Uploads, danach lief die
+          Pipeline nur kurz.</p></div></li>
+      <li><span class="when">02/2026</span>
+        <div><strong>Datenverlust</strong>
+        <p>Die n8n-Daten gingen verloren. Ich habe n8n neu aufgesetzt, von SQLite auf PostgreSQL umgestellt und automatische
+          Backups eingerichtet.</p></div></li>
+      <li><span class="when">06/2026</span>
+        <div><strong>Fehler gefunden, Dauerbetrieb</strong>
+        <p>Ein Update hatte die nginx-Konfiguration und damit die Google-Anmeldung gebrochen. Nach der Korrektur lief die
+          Pipeline dreimal täglich ohne Eingriff, neu auch auf YouTube.</p></div></li>
+      <li><span class="when">08/2026</span>
+        <div><strong>Modell abgeschaltet</strong>
+        <p>Mitte August nahm der Anbieter das kostenlose Sprachmodell vom Netz, das die Pipeline nutzte. Ohne Text kein Video: Die
+          Pipeline stand.</p></div></li>
+      <li><span class="when">09/2026</span>
+        <div><strong>Umgestellt und aufgeräumt</strong>
+        <p>Auf ein anderes Modell umgestellt. Eine Lifecycle-Regel in MinIO löscht alte Dateien jetzt automatisch: Der
+          Speicher sank von 107 GiB auf 571 MiB.</p></div></li>
+    </ul>
+    <p>Seitdem ist die Pipeline <span class="status paused">pausiert</span>.</p>
+  </div>
+</section>
+
+<section id="ergebnisse">
+  <div class="wrap">
+    <div class="prose">
+      <p class="eyebrow">Ergebnisse</p>
+      <h2>Reichweite kam mit dem Dauerbetrieb</h2>
+      <p>Solange die Pipeline nur kurz lief, sah kaum jemand die Videos. In den Monaten des Dauerbetriebs, Juni bis August, kamen knapp
+        87 % aller Aufrufe zusammen.</p>
+    </div>
+    <div class="tiles four">
+      <div class="tile"><div class="n">220</div><div class="l">Videos, automatisch erzeugt und veröffentlicht</div></div>
+      <div class="tile"><div class="n">47.897</div><div class="l">Aufrufe auf TikTok</div></div>
+      <div class="tile"><div class="n">3.434</div><div class="l">Likes auf TikTok</div></div>
+      <div class="tile"><div class="n">1.439</div><div class="l">Aufrufe für das beste Video</div></div>
+    </div>
+
+    <figure class="figure">
+      <h3>TikTok-Aufrufe pro Monat, 2026</h3>
+      <p class="sub">Gezählt nach dem Tag des Ansehens, nicht nach dem Tag des Uploads; ältere Videos wurden auch nach dem Stopp noch gesehen.</p>
+      <div class="chart" tabindex="0"><svg viewBox="0 0 720 290" role="img" aria-labelledby="v1t">
+        <title id="v1t">Balkendiagramm: unter 100 Aufrufe pro Monat von Januar bis Mai, dann Juni 8.524, Juli 20.479, August 12.533, September 4.845, Oktober 1.149, November 237, Dezember (bis zum 8.) 52</title>
+        <g stroke="var(--rule)" stroke-width="1">
+          <line x1="60" x2="700" y1="204.5" y2="204.5"/>
+          <line x1="60" x2="700" y1="159.1" y2="159.1"/>
+          <line x1="60" x2="700" y1="113.6" y2="113.6"/>
+          <line x1="60" x2="700" y1="68.2" y2="68.2"/>
+          <line x1="60" x2="700" y1="250" y2="250" stroke="var(--ink-3)"/>
+        </g>
+        <g fill="var(--ink-3)" font-size="12" text-anchor="end">
+          <text x="50" y="254">0</text><text x="50" y="208.5">5.000</text><text x="50" y="163.1">10.000</text><text x="50" y="117.6">15.000</text><text x="50" y="72.2">20.000</text>
+        </g>
+        <g stroke="var(--accent)" stroke-width="1.5" fill="none">
+          <path d="M336 40 v-6 H478 v6"/>
+        </g>
+        <text x="407" y="26" font-size="12" font-weight="600" fill="var(--accent)" text-anchor="middle">dreimal täglich ohne Eingriff</text>
+        <g class="bar"><rect x="68.7" y="248.5" width="36" height="1.5" fill="var(--muted-bar)"/><title>Januar: 58 Aufrufe</title></g>
+        <g class="bar"><rect x="122" y="248.5" width="36" height="1.5" fill="var(--muted-bar)"/><title>Februar: 18 Aufrufe</title></g>
+        <g class="bar"><rect x="228.7" y="248.5" width="36" height="1.5" fill="var(--muted-bar)"/><title>April: 2 Aufrufe</title></g>
+        <g class="bar"><rect x="335.3" y="172.5" width="36" height="77.5" rx="3" fill="var(--accent)"/><title>Juni: 8.524 Aufrufe</title></g>
+        <g class="bar"><rect x="388.7" y="63.8" width="36" height="186.2" rx="3" fill="var(--accent)"/><title>Juli: 20.479 Aufrufe</title></g>
+        <g class="bar"><rect x="442" y="136.1" width="36" height="113.9" rx="3" fill="var(--accent)"/><title>August: 12.533 Aufrufe</title></g>
+        <g class="bar"><rect x="495.3" y="206" width="36" height="44" rx="3" fill="var(--muted-bar)"/><title>September: 4.845 Aufrufe</title></g>
+        <g class="bar"><rect x="548.7" y="239.6" width="36" height="10.4" rx="2" fill="var(--muted-bar)"/><title>Oktober: 1.149 Aufrufe</title></g>
+        <g class="bar"><rect x="602" y="247.8" width="36" height="2.2" fill="var(--muted-bar)"/><title>November: 237 Aufrufe</title></g>
+        <g class="bar"><rect x="655.3" y="248.5" width="36" height="1.5" fill="var(--muted-bar)"/><title>Dezember bis zum 8.: 52 Aufrufe</title></g>
+        <g font-size="12" fill="var(--ink)" text-anchor="middle" font-family="var(--mono)">
+          <text x="353.3" y="166">8.524</text><text x="406.7" y="57">20.479</text><text x="460" y="130">12.533</text><text x="513.3" y="200">4.845</text><text x="566.7" y="233">1.149</text>
+        </g>
+        <g fill="var(--ink-3)" font-size="12" text-anchor="middle">
+          <text x="86.7" y="270">Jan</text><text x="140" y="270">Feb</text><text x="193.3" y="270">Mär</text><text x="246.7" y="270">Apr</text><text x="300" y="270">Mai</text><text x="353.3" y="270">Jun</text><text x="406.7" y="270">Jul</text><text x="460" y="270">Aug</text><text x="513.3" y="270">Sep</text><text x="566.7" y="270">Okt</text><text x="620" y="270">Nov</text><text x="673.3" y="270">Dez*</text>
+        </g>
+      </svg></div>
+      <p class="note">Quelle: TikTok-Analytics-Export für 09.12.2025 – 08.12.2026 (Dezember 2025: 0 Aufrufe). * Dezember 2026 nur bis zum 8.
+        Videoanzahl und bestes Video: eigene Angaben aus dem Konto.</p>
+      <details><summary>Daten anzeigen</summary>
+        <table>
+          <thead><tr><th>Monat 2026</th><th class="num">Aufrufe</th></tr></thead>
+          <tbody>
+            <tr><td>Januar</td><td class="num">58</td></tr>
+            <tr><td>Februar</td><td class="num">18</td></tr>
+            <tr><td>März</td><td class="num">0</td></tr>
+            <tr><td>April</td><td class="num">2</td></tr>
+            <tr><td>Mai</td><td class="num">0</td></tr>
+            <tr><td>Juni</td><td class="num">8.524</td></tr>
+            <tr><td>Juli</td><td class="num">20.479</td></tr>
+            <tr><td>August</td><td class="num">12.533</td></tr>
+            <tr><td>September</td><td class="num">4.845</td></tr>
+            <tr><td>Oktober</td><td class="num">1.149</td></tr>
+            <tr><td>November</td><td class="num">237</td></tr>
+            <tr><td>Dezember (bis 8.)</td><td class="num">52</td></tr>
+            <tr><td><strong>Summe</strong></td><td class="num"><strong>47.897</strong></td></tr>
+          </tbody>
+        </table>
+      </details>
+    </figure>
+  </div>
+</section>
+
+<section id="grenzen">
+  <div class="wrap prose">
+    <p class="eyebrow">Grenzen</p>
+    <h2>Was dieses Projekt nicht zeigt</h2>
+    <ul>
+      <li>Die Reichweite ist klein: knapp 48.000 Aufrufe und 372 Profilaufrufe in einem Jahr. Es ging um die
+        Automatisierung, nicht um ein Geschäft; Geld hat das Konto nicht eingebracht.</li>
+      <li>Die Geschichten sind erfunden und von einem Sprachmodell geschrieben.</li>
+      <li>Die Pipeline hing an kostenlosen Kontingenten. Als ein Modell abgeschaltet wurde, stand alles; ein automatischer
+        Wechsel auf ein Ersatzmodell fehlte.</li>
+      <li>Kein Git-Repository: Gesichert sind 30 Versionen des Workflows in n8n, alle aus Juni bis September 2026.</li>
+    </ul>
+    <h3 style="margin-top:2rem">Wie es entstanden ist</h3>
+    <p>Workflow, Server und Betrieb habe ich selbst aufgebaut. Code-Knoten und Konfigurationen habe ich mit Hilfe von
+      KI-Chats geschrieben und auf dem Server getestet. Schnitt und Transkription übernimmt das Open-Source-Projekt
+      NCA Toolkit (No-Code Architects Toolkit).</p>
+    <nav class="next" aria-label="Weiter">
+      <a class="next-card" href="modelbench.html"><small>Weitere Fallstudie</small><strong>modelbench</strong><span>Benchmark-App und Forschungslog: die Antwort von „nach 46 Minuten gestoppt, RAM am Limit“ zu „fertig in 25“ →</span></a>
+      <div class="links"><a class="btn" href="../#projekte">← Alle Projekte</a><a class="btn primary" href="../#kontakt">Kontakt aufnehmen</a></div>
+    </nav>
+  </div>
+</section>
+
+</main>
+
+<footer class="site-foot"><div class="wrap"><a href="../impressum.html">Impressum</a> · <a href="../datenschutz.html">Datenschutz</a> · Zahlen aus dem n8n-Workflow-Export (09/2026), dem TikTok-Analytics-Export (09.12.2025 – 08.12.2026) und eigenen Angaben (Videoanzahl, bestes Video).</div></footer>
+</body>
+</html>

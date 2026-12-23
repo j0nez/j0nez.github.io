@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>modelbench &amp; local-frontier — Fallstudie · Jonas Baum</title>
+<meta name="description" content="Eine Benchmark-App und ein Forschungsprogramm: die beste LLM-Qualität, die eine 8-GB-Grafikkarte liefern kann, gemessen.">
+<meta property="og:type" content="article">
+<meta property="og:title" content="modelbench &amp; local-frontier — Fallstudie · Jonas Baum">
+<meta property="og:description" content="Eine Benchmark-App und ein Forschungsprogramm: die beste LLM-Qualität, die eine 8-GB-Grafikkarte liefern kann, gemessen.">
+<meta property="og:url" content="https://j0nez.github.io/projekte/modelbench.html">
+<meta property="og:image" content="https://j0nez.github.io/assets/img/og-de.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="de_DE">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://j0nez.github.io/projekte/modelbench.html">
+<link rel="alternate" hreflang="de" href="https://j0nez.github.io/projekte/modelbench.html">
+<link rel="alternate" hreflang="en" href="https://j0nez.github.io/en/work/modelbench.html">
+<link rel="alternate" hreflang="x-default" href="https://j0nez.github.io/projekte/modelbench.html">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/site.css">
+<script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../js/site.js" defer></script>
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="../">Jonas Baum</a>
+    <nav class="nav" id="menu" aria-label="Hauptmenü">
+      <a href="../#projekte" aria-current="true">Projekte</a>
+      <a href="../#werdegang">Werdegang</a>
+      <a href="../#kontakt">Kontakt</a>
+    </nav>
+    <a class="lang" href="../en/work/modelbench.html" hreflang="en" lang="en">EN</a>
+  </div>
+</header>
+<div class="subnav">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Brotkrumen"><ol><li><a href="../">Start</a></li><li><a href="../#projekte">Projekte</a></li><li><span aria-current="page">modelbench</span></li></ol></nav>
+    <nav class="toc" aria-label="Auf dieser Seite">
+      <a href="#frage">Frage</a>
+      <a href="#gebaut">Was ich gebaut habe</a>
+      <a href="#methode">Methode</a>
+      <a href="#ergebnisse">Ergebnisse</a>
+      <a href="#korrekturen">Korrekturen</a>
+      <a href="#grenzen">Grenzen</a>
+    </nav>
+  </div>
+</div>
+
+<main>
+
+<div class="wrap case-head">
+  <p class="eyebrow">Fallstudie · Nov. – Dez. 2026</p>
+  <h1>modelbench &amp; die local-frontier-Forschung</h1>
+  <p class="lede">Wie viel nützliche KI kann ein älterer Gaming-PC allein betreiben? Um das herauszufinden, habe ich eine
+    Benchmark-App und ein Forschungslog gebaut und die Antwort von „nach 46 Minuten gestoppt, RAM am Limit“ zu „fertig in 25“ verändert.</p>
+  <dl class="meta">
+    <div><dt>Rolle</dt><dd>Allein: Konzept, Experimente, Prüfung; Code großteils von Coding-Agents</dd></div>
+    <div><dt>Stack</dt><dd>Python, NiceGUI/FastAPI, SQLite, inspect-ai, NVML</dd></div>
+    <div><dt>Hardware</dt><dd>RTX 2080 8 GB · 32 GB RAM · Ryzen 7 2700X</dd></div>
+    <div><dt>Code</dt><dd><a href="https://github.com/j0nez/modelbench">github.com/j0nez/modelbench</a></dd></div>
+  </dl>
+</div>
+
+<section id="frage">
+  <div class="wrap prose">
+    <p class="eyebrow">Die Frage</p>
+    <h2>Nicht „welches Modell ist am größten“, sondern „welches System funktioniert“</h2>
+    <p>
+      Lokale Sprachmodelle werden meist mit einer einzigen Zahl auf einer Rangliste verglichen. Auf einem echten Rechner
+      hängt die entscheidende Zahl aber von viel mehr ab: der Inferenz-Engine, ihren Einstellungen, der Kontextlänge,
+      dem Agent-Harness, den Prompts und davon, wie Wissen übergeben wird, wenn der Kontext voll ist.
+    </p>
+    <p>
+      Deshalb stellt das Programm eine Frage an den ganzen Stack: <strong>Welche Qualität kann dieser PC in einer
+      Geschwindigkeit liefern, auf die sich das Warten lohnt, und wie muss alles um das Modell herum aussehen, damit das gelingt?</strong>
+    </p>
+    <div class="callout">
+      <p><strong>Die ehrliche Einordnung.</strong> Wo es eine günstige Prüfung gibt (Tests, Compiler, Schema), schließt ein
+        kleines Modell mit einer Schleife aus Erzeugen → Prüfen → Reparieren den Großteil der Lücke zu Spitzenmodellen.
+        Offene Recherche schließt sich so nicht. Es geht darum, möglichst viel in den prüfbaren Teil zu verlagern.</p>
+    </div>
+  </div>
+</section>
+
+<section id="gebaut">
+  <div class="wrap">
+    <div class="prose">
+      <p class="eyebrow">Was ich gebaut habe</p>
+      <h2>Eine Benchmark-App, die nicht rät</h2>
+      <p>modelbench ist eine lokale Web-App (rund 34.000 Zeilen Python, dazu 829 Tests). Ein Lauf = ein Server mit bekannten
+        Einstellungen, eine Reihe von Tests dagegen, und jede Messung landet mit der exakten Kommandozeile in SQLite.</p>
+    </div>
+    <table>
+      <thead><tr><th>Teil</th><th>Was er macht</th></tr></thead>
+      <tbody>
+        <tr><td>Server-Adapter</td><td>Starten und stoppen llama.cpp-, bmoe-, LM-Studio- und Pro-Strata-Server aus gespeicherten Profilen; verweigern den Start, wenn schon ein anderer Modellserver läuft.</td></tr>
+        <tr><td>Tempo &amp; Telemetrie</td><td>Ausgabe- und Einlesegeschwindigkeit bei mehreren Kontexttiefen; VRAM, RAM, Page Faults, GPU-Leistung und -Temperatur während des Laufs (NVML, Windows-PDH-Zähler, HWiNFO-Logs).</td></tr>
+        <tr><td>Qualitäts-Suites</td><td>Tool-Use, Recall über langen Kontext (Needle-Tests), Befolgen von Anweisungen, Code (EvalPlus, Exercism) und mehrstufige Agent-Sessions in Sandboxes (AgentDojo), aufgebaut auf inspect-ai.</td></tr>
+        <tr><td>Agent-Läufe</td><td>Lässt einen Coding-Agent eine lange Aufgabe in einem isolierten Ordner erledigen, mit echtem Terminal, Speicherlimit für seinen ganzen Prozessbaum und visueller Prüfung des Ergebnisses.</td></tr>
+        <tr><td>Schutzmechanismen</td><td>Ein RAM-Wächter stoppt einen Lauf, bevor dem PC der Speicher ausgeht (zwei Abstürze waren die Lektion); Tests nutzen einen Fake-Server, echte Modelle laden nur gewollt.</td></tr>
+        <tr><td>Forschungsseite</td><td>Zeigt die im Forschungslog vorgeschlagenen Experimente, sodass aus einer Backlog-Zeile mit einem Klick ein geplanter Lauf wird.</td></tr>
+      </tbody>
+    </table>
+    <figure class="shot wide">
+      <a href="../assets/img/modelbench-run.webp"><img src="../assets/img/modelbench-run.webp" width="1600" height="900" loading="lazy" alt="modelbench, Laufansicht von Run 355: Kopfzeile mit Dauer 45 min 10 s, RAM-Spitze 89,2 % bei Abbruchgrenze 90 %, VRAM-Spitze 7,8 GiB, GPU-Spitze 74 °C; darunter Verlaufsdiagramme für RAM, VRAM, Last und Temperaturen"></a>
+      <figcaption>Laufansicht in modelbench: Qwen4-35B-A3B auf Pro-Strata, 64k Kontext, 45 Minuten. RAM, VRAM, Last und Temperaturen etwa einmal pro Sekunde; die gestrichelte Linie ist die Grenze des RAM-Wächters. Klicken öffnet das Bild in voller Größe.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="methode">
+  <div class="wrap prose">
+    <p class="eyebrow">Methode</p>
+    <h2>Ein Forschungslog, aufgebaut wie eine Codebasis</h2>
+    <p>Die Forschung liegt in einem Git-Repository aus reinem Markdown (lesbar in Obsidian), mit Regeln, die ein Skript prüft:</p>
+    <ol class="steps">
+      <li><strong>Eine Aussage pro Befund.</strong> Bisher 279, jeder mit Status (offen, aktiv, überholt, zurückgezogen) und einer Untersuchungslinie.</li>
+      <li><strong>Jede Zahl gekennzeichnet.</strong> <span class="ev">M</span> auf diesem PC gemessen, mit Lauf-ID; <span class="ev">V</span> in einer Primärquelle gelesen; <span class="ev">R</span> aus zweiter Hand; <span class="ev">U</span> nicht gefunden.</li>
+      <li><strong>Jeder Befund nennt, was ihn widerlegen würde</strong>, und ein späterer Befund, der ihn widerlegt, markiert ihn im selben Commit als überholt.</li>
+      <li><strong>Entscheidungen werden mit Begründung protokolliert</strong> (bisher 89), und ein Backlog mit 272 möglichen Experimenten zeigt, was offen, laufend, blockiert oder erledigt ist.</li>
+      <li><strong>Die Statusseite wird erzeugt, nie von Hand bearbeitet.</strong> Ein Pre-Commit-Hook baut die Karte „bestes getestetes Setup“, die Untersuchungslinien und Diagramme aus den Befunden neu.</li>
+    </ol>
+  </div>
+</section>
+
+<section id="ergebnisse">
+  <div class="wrap">
+    <div class="prose">
+      <p class="eyebrow">Ergebnisse</p>
+      <h2>Die Engine war wichtiger als das Modell</h2>
+      <p>Dieselbe Modelldatei (Qwen4-35B-A3B, ein Mixture-of-Experts-Modell, das für eine 8-GB-Karte zu groß ist), dieselbe GPU, drei Arten, es zu betreiben:</p>
+    </div>
+
+    <figure class="figure">
+      <h3>Ausgabegeschwindigkeit bei wachsendem Kontext</h3>
+      <p class="sub">Tokens pro Sekunde, die das Modell schreibt, gemessen mit 4k, 16k und 34k Tokens bereits im Prompt. Höher ist besser.</p>
+      <div class="chart" tabindex="0"><svg viewBox="0 0 720 310" role="img" aria-labelledby="c1t">
+        <title id="c1t">Liniendiagramm: Pro-Strata 52,5 bis 59,3 Tokens/s, llama.cpp mit Experten-Cache 35,4 bis 37,6, llama.cpp Standard 18,3 bis 22,7</title>
+        <g stroke="var(--rule)" stroke-width="1">
+          <line x1="60" x2="500" y1="270" y2="270" stroke="var(--ink-3)"/>
+          <line x1="60" x2="500" y1="198.6" y2="198.6"/>
+          <line x1="60" x2="500" y1="127.1" y2="127.1"/>
+          <line x1="60" x2="500" y1="55.7" y2="55.7"/>
+        </g>
+        <g fill="var(--ink-3)" font-size="12" text-anchor="end">
+          <text x="50" y="274">0</text><text x="50" y="202.6">20</text><text x="50" y="131.1">40</text><text x="50" y="59.7">60 Tok/s</text>
+        </g>
+        <g fill="var(--ink-3)" font-size="12" text-anchor="middle">
+          <text x="111" y="292">4k</text><text x="264" y="292">16k</text><text x="494" y="292">34k</text>
+          <text x="280" y="309" font-size="11">Tokens bereits im Kontext</text>
+        </g>
+        <g fill="none" stroke-width="2" stroke-linejoin="round">
+          <polyline stroke="var(--s3)" points="111,82.5 264,60.0 494,58.2"/>
+          <polyline stroke="var(--s1)" points="111,142.9 264,135.7 494,143.6"/>
+          <polyline stroke="var(--s2)" points="111,188.9 264,200.7 494,204.6"/>
+        </g>
+        <g stroke="var(--card)" stroke-width="2">
+          <g class="pt" fill="var(--s3)"><circle cx="111" cy="82.5" r="5"><title>Pro-Strata · 4k · 52,5 Tok/s</title></circle><circle cx="264" cy="60.0" r="5"><title>Pro-Strata · 16k · 58,8 Tok/s</title></circle><circle cx="494" cy="58.2" r="5"><title>Pro-Strata · 34k · 59,3 Tok/s</title></circle></g>
+          <g class="pt" fill="var(--s1)"><circle cx="111" cy="142.9" r="5"><title>llama.cpp + Experten-Cache · 4k · 35,6 Tok/s</title></circle><circle cx="264" cy="135.7" r="5"><title>llama.cpp + Experten-Cache · 16k · 37,6 Tok/s</title></circle><circle cx="494" cy="143.6" r="5"><title>llama.cpp + Experten-Cache · 34k · 35,4 Tok/s</title></circle></g>
+          <g class="pt" fill="var(--s2)"><circle cx="111" cy="188.9" r="5"><title>llama.cpp Standard · 4k · 22,7 Tok/s</title></circle><circle cx="264" cy="200.7" r="5"><title>llama.cpp Standard · 16k · 19,4 Tok/s</title></circle><circle cx="494" cy="204.6" r="5"><title>llama.cpp Standard · 34k · 18,3 Tok/s</title></circle></g>
+        </g>
+        <g font-size="13" fill="var(--ink)">
+          <text x="508" y="62"><tspan font-weight="600">Pro-Strata</tspan> 59,3</text>
+          <text x="508" y="148"><tspan font-weight="600">llama.cpp + Experten-Cache</tspan> 35,4</text>
+          <text x="508" y="209"><tspan font-weight="600">llama.cpp Standard</tspan> 18,3</text>
+        </g>
+      </svg></div>
+      <p class="note">Gemessen auf diesem PC, ein Lauf pro Einstellung (n = 1), verlustfreie Einstellungen, 05.12.2026. Die Einlesegeschwindigkeit stieg mit derselben Änderung von etwa 270 auf etwa 1.600 Tokens/s.</p>
+      <details><summary>Daten anzeigen</summary>
+        <table>
+          <thead><tr><th>Setup</th><th class="num">4k</th><th class="num">16k</th><th class="num">34k</th><th class="num">RAM-Spitze</th></tr></thead>
+          <tbody>
+            <tr><td>llama.cpp, Standard-Verteilung der Experten</td><td class="num">22,7</td><td class="num">19,4</td><td class="num">18,3</td><td class="num">77,6 %</td></tr>
+            <tr><td>llama.cpp, GPU-Experten-Cache (optimiert)</td><td class="num">35,6</td><td class="num">37,6</td><td class="num">35,4</td><td class="num">76,7 %</td></tr>
+            <tr><td>Pro-Strata, verlustfrei</td><td class="num">52,5</td><td class="num">58,8</td><td class="num">59,3</td><td class="num">74,6 %</td></tr>
+          </tbody>
+        </table>
+      </details>
+    </figure>
+
+    <figure class="figure">
+      <h3>Was das für eine echte Agent-Aufgabe bedeutet</h3>
+      <p class="sub">Arbeitsminuten eines Coding-Agents vom Start bis zum Ende. Kürzer ist besser.</p>
+      <div class="chart" tabindex="0"><svg viewBox="0 0 720 250" role="img" aria-labelledby="c2t">
+        <title id="c2t">Balkendiagramm der Dauer von Agent-Aufgaben in Minuten</title>
+        <defs>
+          <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width="7" height="7" fill="var(--bg-2)"/><line x1="0" y1="0" x2="0" y2="7" stroke="var(--muted-bar)" stroke-width="3"/>
+          </pattern>
+        </defs>
+        <g fill="var(--ink-3)" font-size="11" font-weight="600" letter-spacing=".06em">
+          <text x="0" y="16">LANGE AUFGABE: EIN VOXEL-SPIEL IM BROWSER</text>
+          <text x="0" y="136">MOD-AUFGABE: EIN NEUER MINECRAFT-BLOCK MIT EIGENEM MODELL</text>
+        </g>
+        <g font-size="13" fill="var(--ink)" text-anchor="end">
+          <text x="222" y="48">Qwen4 · llama.cpp</text>
+          <text x="222" y="88">Qwen4 · Pro-Strata</text>
+          <text x="222" y="168">Qwen4 · Pro-Strata (lokal)</text>
+          <text x="222" y="208">DeepSeek V4.1 Flash (gehostet)</text>
+        </g>
+        <g class="bar"><rect x="230" y="32" width="276" height="22" rx="4" fill="url(#hatch)"/><title>Qwen4 auf llama.cpp: nach 46 Min. vom RAM-Wächter gestoppt</title></g>
+        <g class="bar"><rect x="230" y="72" width="150" height="22" rx="4" fill="var(--s1)"/><title>Qwen4 auf Pro-Strata: in 25 Min. fertig</title></g>
+        <g class="bar"><rect x="230" y="152" width="372" height="22" rx="4" fill="var(--s1)"/><title>Qwen4 auf Pro-Strata: in 62 Min. fertig, davon 14,5 Min. Kontext-Komprimierung</title></g>
+        <g class="bar"><rect x="230" y="192" width="150" height="22" rx="4" fill="var(--muted-bar)"/><title>DeepSeek V4.1 Flash (gehostet): etwa 25 Min., keine Komprimierung</title></g>
+        <g font-size="13" fill="var(--ink)">
+          <text x="514" y="48">46 Min. · <tspan fill="var(--ink-3)">gestoppt: RAM am Limit</tspan></text>
+          <text x="388" y="88">25 Min. · fertig</text>
+          <text x="610" y="168">62 Min.</text>
+          <text x="388" y="208">25 Min.</text>
+        </g>
+        <text x="230" y="244" font-size="11" fill="var(--ink-3)">Je ein Lauf. Beide Mods funktionierten im Spiel.</text>
+      </svg></div>
+      <p class="note">Das lokale Modell verbrachte 14,5 seiner 62 Minuten damit, den eigenen Kontext zusammenzufassen, als das 64k-Fenster voll war; das gehostete Modell hat ein viel größeres Fenster. Der nächste Hebel ist also ein größeres Fenster, nicht ein größeres Modell.</p>
+    </figure>
+
+    <div class="prose">
+      <h3>Der Serving-Stack kann mehr ausmachen als die Modellgröße</h3>
+      <p>Schon früher im Programm zeigte sich dasselbe Muster bei Tool-Use-Ergebnissen:</p>
+    </div>
+    <div class="tiles">
+      <div class="tile"><div class="n">87,0 %</div><div class="l">Tool-Use-Ergebnis einer 35B-Modelldatei auf llama-server</div></div>
+      <div class="tile"><div class="n">75,9 %</div><div class="l">dieselbe Datei auf einem anderen Server; 11 der 12 verlorenen Punkte stammten aus zwei Tests mit parallelen Tool-Aufrufen; die beiden Läufe unterschieden sich auch in der Decodierung (F103)</div></div>
+      <div class="tile"><div class="n">~1 Pkt.</div><div class="l">Abstand zwischen einem 9B- und einem 35B-Modell, sobald beide dasselbe Chat-Template nutzen</div></div>
+    </div>
+
+    <div class="prose">
+      <h3>Sackgassen, dokumentiert</h3>
+      <p>Negative Ergebnisse sind auch Befunde. Einige, die später Arbeit gespart haben:</p>
+    </div>
+    <table>
+      <thead><tr><th>Versucht</th><th>Ergebnis</th></tr></thead>
+      <tbody>
+        <tr><td>Ein Draft-Modell für spekulatives Decoding</td><td>Bei jeder Aufteilung langsamer: 5,9 statt 11,1 Tokens/s.</td></tr>
+        <tr><td>Operation-Offload abschalten</td><td>Einlesen −55 %, kein Gewinn bei der Ausgabe.</td></tr>
+        <tr><td>Ein Denkbudget von 512 Tokens</td><td>Schnitt 5 von 17 Denkblöcken mitten im Satz ab, alle beim Planen oder Debuggen (ein Lauf).</td></tr>
+        <tr><td>Zwei neuere llama.cpp-Versionen</td><td>Eine passte nicht mehr in 32k Kontext, die andere erzeugte Unsinn; ältere Version beibehalten.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="korrekturen">
+  <div class="wrap">
+    <div class="prose">
+      <p class="eyebrow">Korrekturen</p>
+      <h2>Was ich in meinen eigenen Zahlen gefunden habe</h2>
+      <p>Ein Benchmark ist selbst Software, und auch er hat Fehler. Diese hier habe ich in meinen eigenen Messungen
+        gefunden. Jeder steht als Befund mit Datum im Log; der falsche Befund wird nicht gelöscht, sondern als überholt
+        markiert.</p>
+    </div>
+    <table class="fixes">
+      <thead><tr><th>Was zuerst galt</th><th>Was wirklich los war</th><th>Befund</th></tr></thead>
+      <tbody>
+        <tr><td>Das 35B-Modell erreicht 50,4 % bei Tool-Use.</td><td>Ein Mittelwert aus drei Läufen: einem fertigen (75,0 %), einem von mir abgebrochenen und einem, dem der Speicher ausging. Kein fertiger Lauf stützt 50 %; richtig ist 75,0 %. Seitdem zählt eine Zahl nur mit Laufstatus, Testumfang und Messinstrument.</td><td>F001, D009</td></tr>
+        <tr><td>Ein 9B-Modell fiel von 97,2 % auf 89,8 %.</td><td>Die Testsuite hatte sich zwischen den Läufen geändert, von 12 Tests mit je 3 Stichproben auf 18 Tests mit je 6. Das war eine andere Prüfung, kein schlechteres Modell.</td><td>F011</td></tr>
+        <tr><td>Alle Modelle lösen nur 1–2 von 10 HumanEval+-Aufgaben.</td><td>Die Sandbox behielt nur die letzten 4.000 Zeichen der Ausgabe und schnitt bei 119 von 164 Aufgaben (73 %) die Ergebniszeile ab, egal was das Modell schrieb. Neu bewertet: 8–9 von 10.</td><td>F036</td></tr>
+        <tr><td>Diese Läufe nutzen Sampling (Temperatur 1,0).</td><td>14 Läufe auf einer Engine liefen greedy, weil die Engine die Sampler-Angaben der Anfrage ignoriert. Drei frühere Befunde mussten deshalb korrigiert werden.</td><td>F103</td></tr>
+        <tr><td>Die Software hängt sich auf.</td><td>Der Speichertest MemTest86 stürzte auch ohne Betriebssystem und ohne Modell nach 3–4 Minuten ab, bei 0 Fehlern und 82 °C. Nach Reinigung und neuer Wärmeleitpaste: 4 von 4 Durchläufen fehlerfrei, 66 °C an derselben Stelle. Wahrscheinliche Ursache: Hitze (ein Lauf).</td><td>F032, F041</td></tr>
+        <tr><td>Der Agent meldet: fertig.</td><td>Er hatte eine schwarze Welt gebaut, und die Bildprüfung ließ sie durch, weil das Bild nicht einfarbig war. Eine neue Prüfung auf beleuchtete Farbe lehnt genau dieses Bild ab, ohne eines der 14 anderen Testbilder neu abzulehnen.</td><td>F099, F104</td></tr>
+        <tr><td>Die Benchmark-Werte prüfen, ob etwas funktioniert.</td><td>Nur 25 % der 4.637 gespeicherten Bewertungen kamen aus einer ausgeführten Prüfung, 70 % aus einem Vergleich mit einer Musterlösung. Nur zwei Tests haben eine Prüfung, die ein Modell während der Aufgabe selbst nutzen könnte.</td><td>F074</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="grenzen">
+  <div class="wrap prose">
+    <p class="eyebrow">Grenzen</p>
+    <h2>Was diese Zahlen nicht zeigen</h2>
+    <ul>
+      <li>Die meisten Tempo- und Agent-Ergebnisse beruhen auf je einem Lauf (n = 1). Sie zeigen eine Richtung, keine Streuung.</li>
+      <li>Die schnellste Engine wurde von Hand gestartet, daher fehlt diesen Läufen die vollständige Telemetrie der App; sie als Servertyp in modelbench aufzunehmen war der nächste Schritt und ist erledigt.</li>
+      <li>Die Qualität der Agent-Ergebnisse habe ich selbst beurteilt, per Augenschein und im Spiel, nicht durch ein Blind-Panel.</li>
+      <li>Ein einziger Rechner. Die Zahlen gelten für diesen PC; übertragbar ist die Methode.</li>
+    </ul>
+    <h3 style="margin-top:2rem">Als Nächstes</h3>
+    <p>Das Denken des Modells pro Anfrage begrenzen, ein Fenster von 96k–128k auf der schnellen Engine testen und das schnelle Setup mit den vollständigen Tool-Use- und Agent-Suites bewerten, damit Tempo und Qualität aus demselben Lauf stammen.</p>
+    <h3 style="margin-top:2rem">Wie es entstanden ist</h3>
+    <p>Ich habe die Fragen entworfen, jedes Experiment auf meinem eigenen Rechner durchgeführt und die Entscheidungen im Entscheidungslog getroffen. Ein großer Teil des Codes wurde von KI-Coding-Agents geschrieben, die ich gesteuert und gegen Tests geprüft habe, genau so, wie die Forschung Agents prüft.</p>
+    <nav class="next" aria-label="Weiter">
+      <a class="next-card" href="n8n-pipeline.html"><small>Weitere Fallstudie</small><strong>n8n-Story-Pipeline</strong><span>Eine Video-Pipeline, die einen Sommer lang ohne mich lief →</span></a>
+      <div class="links"><a class="btn" href="../#projekte">← Alle Projekte</a><a class="btn primary" href="../#kontakt">Kontakt aufnehmen</a></div>
+    </nav>
+  </div>
+</section>
+
+</main>
+
+<footer class="site-foot"><div class="wrap"><a href="../impressum.html">Impressum</a> · <a href="../datenschutz.html">Datenschutz</a> · Zahlen aus dem Forschungslog (Befunde F001, F010, F011, F032, F036, F041, F046, F074, F099, F103, F104, F244, F249, F250, F252, F255, F259, F260; Entscheidung D009).</div></footer>
+</body>
+</html>
